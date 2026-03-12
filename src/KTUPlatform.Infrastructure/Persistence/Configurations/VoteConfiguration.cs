@@ -35,10 +35,10 @@ public class VoteConfiguration : IEntityTypeConfiguration<Vote>
         // Ensure a user can only vote once per question or answer
         builder.HasIndex(v => new { v.UserId, v.QuestionId })
             .IsUnique()
-            .HasFilter("[QuestionId] IS NOT NULL");
+            .HasFilter("\"QuestionId\" IS NOT NULL");
 
         builder.HasIndex(v => new { v.UserId, v.AnswerId })
             .IsUnique()
-            .HasFilter("[AnswerId] IS NOT NULL");
+            .HasFilter("\"AnswerId\" IS NOT NULL");
     }
 }

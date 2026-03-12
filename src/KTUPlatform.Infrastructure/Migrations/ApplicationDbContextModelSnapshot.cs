@@ -771,11 +771,11 @@ namespace KTUPlatform.Infrastructure.Migrations
 
                     b.HasIndex("UserId", "AnswerId")
                         .IsUnique()
-                        .HasFilter("[AnswerId] IS NOT NULL");
+                        .HasFilter("\"AnswerId\" IS NOT NULL");
 
                     b.HasIndex("UserId", "QuestionId")
                         .IsUnique()
-                        .HasFilter("[QuestionId] IS NOT NULL");
+                        .HasFilter("\"QuestionId\" IS NOT NULL");
 
                     b.ToTable("Votes", (string)null);
                 });
