@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace KTUPlatform.Infrastructure.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260312065927_InitialCreate")]
+    [Migration("20260312100956_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -72,6 +72,59 @@ namespace KTUPlatform.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Answers", (string)null);
+                });
+
+            modelBuilder.Entity("KTUPlatform.Domain.Entities.Comment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AnswerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ParentCommentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("QuestionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnswerId");
+
+                    b.HasIndex("ParentCommentId");
+
+                    b.HasIndex("QuestionId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Comments");
                 });
 
             modelBuilder.Entity("KTUPlatform.Domain.Entities.GroupChat", b =>
@@ -721,11 +774,11 @@ namespace KTUPlatform.Infrastructure.Migrations
 
                     b.HasIndex("UserId", "AnswerId")
                         .IsUnique()
-                        .HasFilter("[AnswerId] IS NOT NULL");
+                        .HasFilter("\"AnswerId\" IS NOT NULL");
 
                     b.HasIndex("UserId", "QuestionId")
                         .IsUnique()
-                        .HasFilter("[QuestionId] IS NOT NULL");
+                        .HasFilter("\"QuestionId\" IS NOT NULL");
 
                     b.ToTable("Votes", (string)null);
                 });
@@ -743,6 +796,35 @@ namespace KTUPlatform.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Question");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("KTUPlatform.Domain.Entities.Comment", b =>
+                {
+                    b.HasOne("KTUPlatform.Domain.Entities.Answer", "Answer")
+                        .WithMany("Comments")
+                        .HasForeignKey("AnswerId");
+
+                    b.HasOne("KTUPlatform.Domain.Entities.Comment", "ParentComment")
+                        .WithMany("Replies")
+                        .HasForeignKey("ParentCommentId");
+
+                    b.HasOne("KTUPlatform.Domain.Entities.Question", "Question")
+                        .WithMany("Comments")
+                        .HasForeignKey("QuestionId");
+
+                    b.HasOne("KTUPlatform.Domain.Entities.User", "User")
+                        .WithMany("Comments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Answer");
+
+                    b.Navigation("ParentComment");
 
                     b.Navigation("Question");
 
@@ -960,7 +1042,14 @@ namespace KTUPlatform.Infrastructure.Migrations
 
             modelBuilder.Entity("KTUPlatform.Domain.Entities.Answer", b =>
                 {
+                    b.Navigation("Comments");
+
                     b.Navigation("Votes");
+                });
+
+            modelBuilder.Entity("KTUPlatform.Domain.Entities.Comment", b =>
+                {
+                    b.Navigation("Replies");
                 });
 
             modelBuilder.Entity("KTUPlatform.Domain.Entities.Module", b =>
@@ -975,6 +1064,8 @@ namespace KTUPlatform.Infrastructure.Migrations
             modelBuilder.Entity("KTUPlatform.Domain.Entities.Question", b =>
                 {
                     b.Navigation("Answers");
+
+                    b.Navigation("Comments");
 
                     b.Navigation("QuestionTags");
 
@@ -1009,6 +1100,8 @@ namespace KTUPlatform.Infrastructure.Migrations
             modelBuilder.Entity("KTUPlatform.Domain.Entities.User", b =>
                 {
                     b.Navigation("Answers");
+
+                    b.Navigation("Comments");
 
                     b.Navigation("CreatedStudyGroups");
 
