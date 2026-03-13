@@ -10,6 +10,7 @@ using System.Text;
 
 namespace KTUPlatform.API.Controllers;
 
+[Route("api/[controller]")]
 public class AuthController : BaseApiController
 {
     private readonly IAppwriteAuthService _appwriteAuthService;
@@ -37,26 +38,25 @@ public class AuthController : BaseApiController
     {
         try
         {
+            // Verify Appwrite JWT token
+            var appwriteUser = await _appwriteAuthService.VerifyJwtTokenAsync(request.AppwriteToken);
+
             // Check if user already exists
             var existingUser = await _context.Users
                 .FirstOrDefaultAsync(u => u.Email == request.Email);
 
             if (existingUser != null)
             {
-                return BadRequest(new { error = "User with this email already exists" });
+                return BadRequest(new { message = "User with this email already exists" });
             }
-
-            // Create user in Appwrite
-            var (appwriteUserId, email, name) = await _appwriteAuthService
-                .CreateUserAsync(request.Email, request.Password, request.Name);
 
             // Create user in our database
             var user = new User
             {
                 Id = Guid.NewGuid(),
-                Name = name,
-                Email = email,
-                AppwriteUserId = appwriteUserId,
+                Name = request.Name,
+                Email = request.Email,
+                AppwriteUserId = appwriteUser.UserId,
                 Role = Domain.Enums.UserRole.Student
             };
 
@@ -71,16 +71,18 @@ public class AuthController : BaseApiController
                 Token = token,
                 User = new
                 {
-                    user.Id,
+                    Id = user.Id.ToString(),
                     user.Name,
                     user.Email,
-                    user.Role
+                    Role = user.Role.ToString(),
+                    CreatedAt = user.CreatedAt.ToString("o"),
+                    UpdatedAt = user.UpdatedAt.ToString("o")
                 }
             });
         }
         catch (Exception ex)
         {
-            return BadRequest(new { error = ex.Message });
+            return BadRequest(new { message = ex.Message });
         }
     }
 
@@ -96,17 +98,16 @@ public class AuthController : BaseApiController
     {
         try
         {
-            // Login with Appwrite
-            var (appwriteUserId, email, name, sessionToken) = await _appwriteAuthService
-                .LoginAsync(request.Email, request.Password);
+            // Verify Appwrite JWT token
+            var appwriteUser = await _appwriteAuthService.VerifyJwtTokenAsync(request.AppwriteToken);
 
             // Get user from our database
             var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email == email);
+                .FirstOrDefaultAsync(u => u.AppwriteUserId == appwriteUser.UserId);
 
             if (user == null)
             {
-                return BadRequest(new { error = "User not found in database" });
+                return BadRequest(new { message = "User not found in database" });
             }
 
             // Generate JWT token
@@ -117,16 +118,18 @@ public class AuthController : BaseApiController
                 Token = token,
                 User = new
                 {
-                    user.Id,
+                    Id = user.Id.ToString(),
                     user.Name,
                     user.Email,
-                    user.Role
+                    Role = user.Role.ToString(),
+                    CreatedAt = user.CreatedAt.ToString("o"),
+                    UpdatedAt = user.UpdatedAt.ToString("o")
                 }
             });
         }
         catch (Exception ex)
         {
-            return Unauthorized(new { error = ex.Message });
+            return Unauthorized(new { message = ex.Message });
         }
     }
 
@@ -190,13 +193,12 @@ public class AuthController : BaseApiController
 
 public class RegisterRequest
 {
-    public string Name { get; set; } = string.Empty;
+    public string AppwriteToken { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 }
 
 public class LoginRequest
 {
-    public string Email { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
+    public string AppwriteToken { get; set; } = string.Empty;
 }

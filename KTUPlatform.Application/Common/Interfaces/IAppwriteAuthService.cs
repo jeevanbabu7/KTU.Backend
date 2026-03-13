@@ -7,4 +7,5 @@ public interface IAppwriteAuthService
     Task<(string UserId, string Email, string Name)> GetCurrentUserAsync(string sessionToken);
     Task<bool> VerifySessionAsync(string sessionToken);
     Task DeleteSessionAsync(string sessionToken);
+    Task<(string UserId, string Email)> VerifyJwtTokenAsync(string jwtToken);
 }

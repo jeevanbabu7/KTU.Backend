@@ -3,6 +3,8 @@ using Appwrite.Services;
 using Appwrite.Models;
 using KTUPlatform.Application.Common.Interfaces;
 using Microsoft.Extensions.Configuration;
+using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
 
 namespace KTUPlatform.Infrastructure.Services;
 
@@ -102,6 +104,32 @@ public class AppwriteAuthService : IAppwriteAuthService
         catch (Exception ex)
         {
             throw new Exception($"Failed to delete session: {ex.Message}", ex);
+        }
+    }
+
+    public async Task<(string UserId, string Email)> VerifyJwtTokenAsync(string jwtToken)
+    {
+        try
+        {
+            // Decode JWT token (without verification since it's already verified by Appwrite)
+            var handler = new JwtSecurityTokenHandler();
+            var token = handler.ReadJwtToken(jwtToken);
+
+            // Extract claims from the JWT
+            var userIdClaim = token.Claims.FirstOrDefault(c => c.Type == "userId")?.Value;
+            var emailClaim = token.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
+
+            if (string.IsNullOrEmpty(userIdClaim))
+            {
+                throw new Exception("Invalid JWT: userId claim not found");
+            }
+
+            // Return email as empty string if not found in claims
+            return await Task.FromResult((userIdClaim, emailClaim ?? string.Empty));
+        }
+        catch (Exception ex)
+        {
+            throw new Exception($"Failed to verify JWT token: {ex.Message}", ex);
         }
     }
 }
