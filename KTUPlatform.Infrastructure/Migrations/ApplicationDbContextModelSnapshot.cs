@@ -327,6 +327,9 @@ namespace KTUPlatform.Infrastructure.Migrations
                     b.Property<Guid?>("UpdatedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("UpvoteCount")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -602,6 +605,9 @@ namespace KTUPlatform.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Branch")
+                        .HasColumnType("text");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -754,6 +760,9 @@ namespace KTUPlatform.Infrastructure.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("NoteId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("QuestionId")
                         .HasColumnType("uuid");
 
@@ -766,6 +775,8 @@ namespace KTUPlatform.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AnswerId");
+
+                    b.HasIndex("NoteId");
 
                     b.HasIndex("QuestionId");
 
@@ -1019,6 +1030,10 @@ namespace KTUPlatform.Infrastructure.Migrations
                         .HasForeignKey("AnswerId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("KTUPlatform.Domain.Entities.Note", "Note")
+                        .WithMany("Votes")
+                        .HasForeignKey("NoteId");
+
                     b.HasOne("KTUPlatform.Domain.Entities.Question", "Question")
                         .WithMany("Votes")
                         .HasForeignKey("QuestionId")
@@ -1031,6 +1046,8 @@ namespace KTUPlatform.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Answer");
+
+                    b.Navigation("Note");
 
                     b.Navigation("Question");
 
@@ -1056,6 +1073,11 @@ namespace KTUPlatform.Infrastructure.Migrations
                     b.Navigation("Notes");
 
                     b.Navigation("Questions");
+                });
+
+            modelBuilder.Entity("KTUPlatform.Domain.Entities.Note", b =>
+                {
+                    b.Navigation("Votes");
                 });
 
             modelBuilder.Entity("KTUPlatform.Domain.Entities.Question", b =>

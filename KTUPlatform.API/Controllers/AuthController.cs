@@ -10,7 +10,7 @@ using System.Text;
 
 namespace KTUPlatform.API.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/v1/[controller]")]
 public class AuthController : BaseApiController
 {
     private readonly IAppwriteAuthService _appwriteAuthService;

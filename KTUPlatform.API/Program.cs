@@ -1,5 +1,7 @@
 using KTUPlatform.Application;
 using KTUPlatform.Infrastructure;
+using KTUPlatform.Infrastructure.Data;
+using KTUPlatform.Infrastructure.Persistence;
 using KTUPlatform.API.Middleware;
 using KTUPlatform.API.Hubs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -143,5 +145,21 @@ app.MapControllers();
 // SignalR Hubs
 app.MapHub<ModuleChatHub>("/hubs/module-chat");
 app.MapHub<GroupChatHub>("/hubs/group-chat");
+
+// Seed database with KTU subjects
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<ApplicationDbContext>();
+        await DatabaseSeeder.SeedDataAsync(context);
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "An error occurred while seeding the database.");
+    }
+}
 
 app.Run();

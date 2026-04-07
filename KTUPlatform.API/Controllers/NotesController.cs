@@ -1,6 +1,8 @@
 using KTUPlatform.Application.Features.Notes.Commands.CreateNote;
 using KTUPlatform.Application.Features.Notes.Commands.DeleteNote;
+using KTUPlatform.Application.Features.Notes.Commands.VoteNote;
 using KTUPlatform.Application.Features.Notes.Queries.GetNoteById;
+using KTUPlatform.Application.Features.Notes.Queries.GetAllNotes;
 using KTUPlatform.Application.Features.Notes.Queries.GetNotesByModule;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,6 +12,39 @@ namespace KTUPlatform.API.Controllers;
 [Authorize]
 public class NotesController : BaseApiController
 {
+    /// <summary>
+    /// Get all notes with optional filters
+    /// </summary>
+    /// <param name="subjectId">Optional subject filter</param>
+    /// <param name="moduleId">Optional module filter</param>
+    /// <param name="fileType">Optional file type filter</param>
+    /// <param name="search">Optional text search for title/description</param>
+    /// <param name="sortBy">Sort option: newest, oldest, mostDownloaded, title</param>
+    /// <returns>List of notes</returns>
+    [HttpGet]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult> GetAllNotes(
+        [FromQuery] Guid? subjectId,
+        [FromQuery] Guid? moduleId,
+        [FromQuery] string? fileType,
+        [FromQuery] string? search,
+        [FromQuery] string? sortBy)
+    {
+        var query = new GetAllNotesQuery
+        {
+            SubjectId = subjectId,
+            ModuleId = moduleId,
+            FileType = fileType,
+            Search = search,
+            SortBy = sortBy
+        };
+
+        var result = await Mediator.Send(query);
+        return HandleResult(result);
+    }
+
     /// <summary>
     /// Upload a new note
     /// </summary>
@@ -110,4 +145,27 @@ public class NotesController : BaseApiController
         var result = await Mediator.Send(command);
         return HandleResult(result);
     }
+
+    /// <summary>
+    /// Vote on a note (upvote/downvote)
+    /// </summary>
+    /// <param name="id">Note ID</param>
+    /// <param name="request">Vote data</param>
+    /// <returns>Vote result</returns>
+    [HttpPost("{id}/vote")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> VoteNote(Guid id, [FromBody] VoteNoteRequest request)
+    {
+        var command = new VoteNoteCommand(id, request.VoteType);
+        var result = await Mediator.Send(command);
+        return HandleResult(result);
+    }
+}
+
+public class VoteNoteRequest
+{
+    public Domain.Enums.VoteType VoteType { get; set; }
 }

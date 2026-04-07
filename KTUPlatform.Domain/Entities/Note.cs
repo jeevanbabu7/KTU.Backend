@@ -15,9 +15,11 @@ public class Note : AuditableEntity
     public string FileType { get; set; } = string.Empty;
     public Guid UserId { get; set; }
     public int DownloadCount { get; set; }
+    public int UpvoteCount { get; set; }
 
     // Navigation properties
     public virtual User User { get; set; } = null!;
     public virtual Subject Subject { get; set; } = null!;
     public virtual Module? Module { get; set; }
+    public virtual ICollection<Vote> Votes { get; set; } = new List<Vote>();
 }

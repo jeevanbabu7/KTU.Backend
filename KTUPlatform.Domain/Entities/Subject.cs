@@ -7,6 +7,7 @@ public class Subject : AuditableEntity, IAggregateRoot
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public string? Branch { get; set; }
     public int? Credits { get; set; }
     public int? Semester { get; set; }
 
