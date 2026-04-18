@@ -16,6 +16,10 @@ public class CreateNoteCommandValidator : AbstractValidator<CreateNoteCommand>
             .NotEmpty()
             .WithMessage("SubjectId is required.");
 
+        RuleFor(x => x)
+            .Must(x => x.ModuleId.HasValue || (x.ModuleNumber.HasValue && x.ModuleNumber.Value > 0))
+            .WithMessage("Module selection is required.");
+
         RuleFor(x => x.File)
             .NotNull()
             .WithMessage("File is required.");

@@ -4,6 +4,7 @@ using KTUPlatform.Application.Common.Models;
 using KTUPlatform.Application.Features.Notes.DTOs;
 using KTUPlatform.Domain.Entities;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace KTUPlatform.Application.Features.Notes.Commands.CreateNote;
 
@@ -41,6 +42,58 @@ public class CreateNoteCommandHandler : IRequestHandler<CreateNoteCommand, Resul
                 return Result<NoteDto>.Failure(uploadResult.Error);
             }
 
+            var resolvedModuleId = request.ModuleId;
+            if (resolvedModuleId.HasValue && resolvedModuleId.Value == Guid.Empty)
+            {
+                resolvedModuleId = null;
+            }
+
+            if (resolvedModuleId.HasValue)
+            {
+                var moduleExistsForSubject = await _context.Modules.AnyAsync(
+                    m => m.Id == resolvedModuleId.Value && m.SubjectId == request.SubjectId && !m.IsDeleted,
+                    cancellationToken);
+
+                if (!moduleExistsForSubject)
+                {
+                    resolvedModuleId = null;
+                }
+            }
+
+            if (!resolvedModuleId.HasValue && request.ModuleNumber.HasValue && request.ModuleNumber.Value > 0)
+            {
+                var moduleNumber = request.ModuleNumber.Value;
+
+                var existingModule = await _context.Modules
+                    .FirstOrDefaultAsync(
+                        m => m.SubjectId == request.SubjectId && !m.IsDeleted && m.OrderIndex == moduleNumber,
+                        cancellationToken);
+
+                if (existingModule is null)
+                {
+                    existingModule = new Module
+                    {
+                        Id = Guid.NewGuid(),
+                        SubjectId = request.SubjectId,
+                        Name = $"Module {moduleNumber}",
+                        Description = $"Auto-created module {moduleNumber}",
+                        OrderIndex = moduleNumber,
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow,
+                        IsDeleted = false
+                    };
+
+                    _context.Modules.Add(existingModule);
+                }
+
+                resolvedModuleId = existingModule.Id;
+            }
+
+            if (!resolvedModuleId.HasValue)
+            {
+                return Result<NoteDto>.Failure("Module selection is required.");
+            }
+
             // Create Note entity with file metadata
             var note = new Note
             {
@@ -48,7 +101,7 @@ public class CreateNoteCommandHandler : IRequestHandler<CreateNoteCommand, Resul
                 Title = request.Title,
                 Description = request.Description,
                 SubjectId = request.SubjectId,
-                ModuleId = request.ModuleId,
+                ModuleId = resolvedModuleId,
                 FileId = uploadResult.Data.FileId,
                 FileName = uploadResult.Data.FileName,
                 FileUrl = uploadResult.Data.FileUrl,

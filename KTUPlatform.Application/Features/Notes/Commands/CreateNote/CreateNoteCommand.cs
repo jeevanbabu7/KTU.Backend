@@ -11,5 +11,6 @@ public class CreateNoteCommand : IRequest<Result<NoteDto>>
     public string? Description { get; set; }
     public Guid SubjectId { get; set; }
     public Guid? ModuleId { get; set; }
+    public int? ModuleNumber { get; set; }
     public IFormFile File { get; set; } = null!;
 }
